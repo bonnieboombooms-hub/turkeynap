@@ -1,1 +1,1 @@
-Upload contents to repo root.
+Drag contents to repo root, commit.

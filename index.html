@@ -1018,10 +1018,26 @@
     #miniSplash .splashCard,#overlay.cineIn .sheet{animation:none}
   }
 
+  /* mini-games live behind the 🛟 Minis button at every size, like
+     mobile — no roster panel in the layout, so the board and the
+     control rail split the whole page between them, no dead air */
+  @media(min-width:701px){
+    .roster{display:none}
+    body.showRoster .roster{display:block;position:fixed;left:50%;
+      transform:translateX(-50%);z-index:65;
+      bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      width:min(920px,calc(100vw - 28px));max-height:80dvh;overflow:auto;
+      box-shadow:0 24px 60px #04121c66;animation:sheetIn .5s cubic-bezier(.16,1.35,.3,1)}
+    .rosterGrid{grid-template-columns:repeat(3,1fr);gap:8px}
+    .rosterGrid button{flex-direction:column;justify-content:center;gap:3px;
+      text-align:center;font-size:13.5px;padding:10px 6px;min-height:64px}
+    #newBtn{width:100%;margin-top:10px;padding:10px}
+  }
+
   /* desktop: the whole game fits the page — cinematic board filling
-     the height, controls in a rail, mini-games in a strip below */
+     the height, control rail the same height beside it */
   @media(min-width:881px){
-    .wrap{max-width:1560px;display:flex;flex-direction:column;
+    .wrap{max-width:1840px;display:flex;flex-direction:column;
       height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       padding:10px 14px 12px}
     .banner{flex:0 0 auto}
@@ -1030,35 +1046,28 @@
       grid-template-columns:minmax(0,1fr) 340px}
     .boardWrap{display:flex;align-items:center;min-height:0;min-width:0}
     .boardFrame{width:100%;padding:10px 10px 34px;
-      height:min(100%,calc((min(100vw,1560px) - 410px)*1.08))}
+      height:min(100%,calc((min(100vw,1840px) - 410px)*1.08))}
     .board{height:100%;aspect-ratio:auto}
-    .sideStack{min-height:0;overflow-y:auto;align-content:start;
-      padding-right:2px;scrollbar-width:thin}
+    .sideStack{min-height:0;grid-template-rows:minmax(0,1fr)}
     .panel{padding:12px}
-    .legend{font-size:12.5px;line-height:1.45;margin-top:10px}
+    .controls{display:flex;flex-direction:column;min-height:0;
+      overflow-y:auto;scrollbar-width:thin}
+    .legend{font-size:12.5px;line-height:1.5;margin-top:auto;padding-top:14px}
     #broccBubble .broccFace{width:46px}
     #broccLine{font-size:14.5px}
     #die{width:58px;height:58px;flex-basis:58px}
     #rollBtn{font-size:22px;padding:13px 10px}
-    .rosterGrid{grid-template-columns:repeat(3,1fr);gap:7px}
-    .rosterGrid button{flex-direction:column;justify-content:center;gap:2px;
-      text-align:center;font-size:12px;padding:8px 4px;min-height:60px}
     body.cine .cineBar{height:6.5%}
   }
   @media(min-width:1200px){
-    .game{grid-template-areas:"board side" "roster roster";
-      grid-template-rows:minmax(0,1fr) auto}
-    .boardWrap{grid-area:board}
-    .sideStack{display:contents}
-    .controls{grid-area:side;min-height:0;overflow-y:auto;scrollbar-width:thin}
-    .roster{grid-area:roster;display:flex;align-items:center;gap:14px;
-      padding:10px 14px}
-    .roster h2{flex:0 0 auto;margin:0}
-    .roster p{flex:0 1 175px;margin:0;font-size:12px;line-height:1.35}
-    .rosterGrid{flex:1 1 auto;grid-template-columns:repeat(9,1fr)}
-    .rosterGrid button{min-height:56px}
-    #newBtn{flex:0 0 auto;width:auto;margin-top:0;padding:10px 14px;
-      white-space:nowrap}
+    .game{grid-template-columns:minmax(0,1fr) 384px}
+    .panel{padding:16px}
+    #broccBubble .broccFace{width:58px}
+    #broccLine{font-size:16px}
+    #msg{font-size:19px;min-height:30px}
+    #die{width:68px;height:68px;flex-basis:68px}
+    #rollBtn{font-size:26px;padding:17px 10px}
+    .legend{font-size:14px;line-height:1.65}
   }
 </style>
 </head>
@@ -1339,7 +1348,7 @@
           <button id="rollBtn">ROLL 🎲</button>
         </div>
         <div class="legend">
-          🍍 <b>you, the pineapple buoy</b> &nbsp;·&nbsp; <span class="sw"></span>rocking buoy = mini-game<br>
+          🍍 <b>you, the pineapple buoy</b> &nbsp;·&nbsp; <span class="sw"></span>rocking buoy = mini-game · 🛟 <b>Minis</b> (top of board) = practice + new game<br>
           🦃 <b>Turkey flights:</b> Owensmouth Rise 4→25 · Red Car Climb 28→52 · Topanga Canyon Lift 51→72 · Santa Susana Soar 71→92<br>
           💤 <b>Nap drifts:</b> Aqueduct Nap 17→7 · Wheatfield Drift 36→19 · Bell Creek Snooze 64→44 · Sherman Way Siesta 87→49 · Lanark Park Lull 98→79<br>
           🦀 Roll a <b>1</b> and the giant blue crab storms in, grabs you up in his claw and flips a coin. Call <b>heads or tails</b>: right and he lets you go; wrong and his cyborg eye scans the board — robot commentary and all — then he chucks you across it. 💨 He will also inform you that you're the <b>chosen one, for the psy op</b> — win the toss and he sighs and sulks away.<br>
