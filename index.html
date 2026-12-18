@@ -1018,6 +1018,48 @@
     #miniSplash .splashCard,#overlay.cineIn .sheet{animation:none}
   }
 
+  /* desktop: the whole game fits the page — cinematic board filling
+     the height, controls in a rail, mini-games in a strip below */
+  @media(min-width:881px){
+    .wrap{max-width:1560px;display:flex;flex-direction:column;
+      height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      padding:10px 14px 12px}
+    .banner{flex:0 0 auto}
+    .banner svg{height:clamp(62px,9.5dvh,88px)}
+    .game{flex:1 1 auto;min-height:0;margin-top:12px;align-items:stretch;
+      grid-template-columns:minmax(0,1fr) 340px}
+    .boardWrap{display:flex;align-items:center;min-height:0;min-width:0}
+    .boardFrame{width:100%;padding:10px 10px 34px;
+      height:min(100%,calc((min(100vw,1560px) - 410px)*1.08))}
+    .board{height:100%;aspect-ratio:auto}
+    .sideStack{min-height:0;overflow-y:auto;align-content:start;
+      padding-right:2px;scrollbar-width:thin}
+    .panel{padding:12px}
+    .legend{font-size:12.5px;line-height:1.45;margin-top:10px}
+    #broccBubble .broccFace{width:46px}
+    #broccLine{font-size:14.5px}
+    #die{width:58px;height:58px;flex-basis:58px}
+    #rollBtn{font-size:22px;padding:13px 10px}
+    .rosterGrid{grid-template-columns:repeat(3,1fr);gap:7px}
+    .rosterGrid button{flex-direction:column;justify-content:center;gap:2px;
+      text-align:center;font-size:12px;padding:8px 4px;min-height:60px}
+    body.cine .cineBar{height:6.5%}
+  }
+  @media(min-width:1200px){
+    .game{grid-template-areas:"board side" "roster roster";
+      grid-template-rows:minmax(0,1fr) auto}
+    .boardWrap{grid-area:board}
+    .sideStack{display:contents}
+    .controls{grid-area:side;min-height:0;overflow-y:auto;scrollbar-width:thin}
+    .roster{grid-area:roster;display:flex;align-items:center;gap:14px;
+      padding:10px 14px}
+    .roster h2{flex:0 0 auto;margin:0}
+    .roster p{flex:0 1 175px;margin:0;font-size:12px;line-height:1.35}
+    .rosterGrid{flex:1 1 auto;grid-template-columns:repeat(9,1fr)}
+    .rosterGrid button{min-height:56px}
+    #newBtn{flex:0 0 auto;width:auto;margin-top:0;padding:10px 14px;
+      white-space:nowrap}
+  }
 </style>
 </head>
 <body>
@@ -4626,17 +4668,18 @@ if(giantDom){ giantDom.removeAttribute("role"); giantDom.removeAttribute("tabind
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.85));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-/* keep the original saturated color pipeline — tone mapping
-   washed the harbor out to pastel in testing */
+/* no tone mapping (it washed the harbor out to pastel in testing) —
+   instead the lights themselves run at half strength so highlights
+   keep their color instead of blowing out to white */
 stage.appendChild(renderer.domElement);
 
 var scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xc4e2ee,46,108);
+scene.fog=new THREE.Fog(0x9fc6d8,46,108);
 var camera=new THREE.PerspectiveCamera(52,1,.1,240);
 
 /* golden-hour harbor light: warm sun, sea-bounce fill, sunset rim */
-scene.add(new THREE.HemisphereLight(0xdff6ff,0x1d5c46,.9));
-var sun=new THREE.DirectionalLight(0xffe2a8,1.3);
+scene.add(new THREE.HemisphereLight(0xcfe8f2,0x1d5c46,.52));
+var sun=new THREE.DirectionalLight(0xffe2a8,.92);
 sun.position.set(19,31,13); sun.castShadow=true;
 var shadowRes=(stage.clientWidth||800)>620?2048:1024;
 sun.shadow.mapSize.set(shadowRes,shadowRes);
@@ -4646,22 +4689,22 @@ sun.shadow.camera.near=4; sun.shadow.camera.far=80;
 sun.shadow.bias=-0.00045;
 if(sun.shadow.radius!==undefined) sun.shadow.radius=3.2;
 scene.add(sun);
-var fill=new THREE.DirectionalLight(0x7fd4e8,.3);
+var fill=new THREE.DirectionalLight(0x7fd4e8,.16);
 fill.position.set(-16,12,-14); scene.add(fill);
-var rim=new THREE.DirectionalLight(0xff9d7a,.34);
+var rim=new THREE.DirectionalLight(0xff9d7a,.2);
 rim.position.set(-9,7,-24); scene.add(rim);
 /* lagoon glow that breathes over Brocc — and flashes on landings */
-var glowLight=new THREE.PointLight(0xffd98a,.4,34,1.6);
+var glowLight=new THREE.PointLight(0xffd98a,.2,34,1.6);
 glowLight.position.set(0,7.5,5); scene.add(glowLight);
 var flashLight=new THREE.PointLight(0xfff3c4,0,22,1.8);
 scene.add(flashLight);
 function flashAt(v,power){
   flashLight.position.copy(v); flashLight.position.y+=1.6;
-  flashLight.intensity=power||2.6;
+  flashLight.intensity=(power||2.6)*.42;
 }
 
 function mat(c,rough,extra){
-  var m=new THREE.MeshPhongMaterial({color:c,shininess:rough==null?14:Math.max(4,42-rough*44),specular:0x335566});
+  var m=new THREE.MeshPhongMaterial({color:c,shininess:rough==null?10:Math.max(3,30-rough*30),specular:0x16242e});
   if(extra) for(var k in extra){ if(k==="emissive") m.emissive.setHex(extra[k]); else m[k]=extra[k]; }
   return m;
 }
@@ -4722,13 +4765,13 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
 (function environment(){
   var skyCv=document.createElement("canvas"); skyCv.width=512; skyCv.height=256;
   var sg=skyCv.getContext("2d"), grad=sg.createLinearGradient(0,0,0,256);
-  grad.addColorStop(0,"#2e8fd0"); grad.addColorStop(.34,"#6fc3e8");
-  grad.addColorStop(.58,"#a8dff2"); grad.addColorStop(.76,"#ffe3ac");
-  grad.addColorStop(.9,"#f7b65c"); grad.addColorStop(1,"#e87f4b");
+  grad.addColorStop(0,"#2273b8"); grad.addColorStop(.34,"#4ea8d8");
+  grad.addColorStop(.58,"#8fcbe8"); grad.addColorStop(.76,"#ffd28f");
+  grad.addColorStop(.9,"#f09a52"); grad.addColorStop(1,"#d96a42");
   sg.fillStyle=grad; sg.fillRect(0,0,512,256);
   /* sunset banding + a few early stars up top */
   for(var b=0;b<7;b++){
-    sg.fillStyle="rgba(255,255,255,"+(.05+b*.016)+")";
+    sg.fillStyle="rgba(255,255,255,"+(.03+b*.01)+")";
     sg.fillRect(0,150+b*14,512,3.2);
   }
   sg.fillStyle="rgba(255,255,255,.85)";
@@ -4741,9 +4784,9 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   var sky=new THREE.Mesh(new THREE.SphereGeometry(112,28,18),
     new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(skyCv),side:THREE.BackSide,fog:false}));
   scene.add(sky);
-  var sunSp=emojiSprite("☀️",15); sunSp.position.set(-40,35,-66); scene.add(sunSp);
-  var sunGlow=emojiSprite("🌅",30); sunGlow.position.set(-42,26,-72);
-  sunGlow.material.opacity=.5; scene.add(sunGlow);
+  var sunSp=emojiSprite("☀️",9); sunSp.position.set(-40,35,-66); scene.add(sunSp);
+  var sunGlow=emojiSprite("🌅",17); sunGlow.position.set(-42,26,-72);
+  sunGlow.material.opacity=.26; scene.add(sunGlow);
 
   /* open water: real rolling swell, drifting wave-light, sun glitter */
   var wCv=document.createElement("canvas"); wCv.width=wCv.height=256;
@@ -4753,7 +4796,7 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   wGrad.addColorStop(1,"#0e5a80");
   wg.fillStyle=wGrad; wg.fillRect(0,0,256,256);
   for(var i=0;i<16;i++){
-    wg.strokeStyle="rgba(191,233,245,"+(.28+((i*37)%10)/22)+")";
+    wg.strokeStyle="rgba(191,233,245,"+(.2+((i*37)%10)/34)+")";
     wg.lineWidth=2.4+((i*13)%3);
     wg.beginPath();
     for(var x=0;x<=256;x+=14) wg.lineTo(x,i*16.5+Math.sin(x/26+i*1.7)*5.5);
@@ -4761,7 +4804,7 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   }
   wg.fillStyle="rgba(255,240,200,.75)";
   for(var gl=0;gl<90;gl++){
-    wg.globalAlpha=.16+Math.random()*.5;
+    wg.globalAlpha=.1+Math.random()*.3;
     wg.fillRect(Math.random()*256,Math.random()*256,2.4+Math.random()*4.5,1.5);
   }
   wg.globalAlpha=1;
@@ -4769,8 +4812,8 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   wTex.wrapS=wTex.wrapT=THREE.RepeatWrapping; wTex.repeat.set(11,11);
   var seaGeo=new THREE.PlaneGeometry(190,190,46,46);
   var sea=new THREE.Mesh(seaGeo,
-    new THREE.MeshPhongMaterial({map:wTex,shininess:95,specular:0xcfe9ff,
-      color:0x7fbdd6,transparent:true,opacity:.97}));
+    new THREE.MeshPhongMaterial({map:wTex,shininess:52,specular:0x4a6d7d,
+      color:0x5f9db8,transparent:true,opacity:.97}));
   sea.rotation.x=-Math.PI/2; sea.position.y=-.58; sea.receiveShadow=true; scene.add(sea);
   window.__tnSeaTex=wTex;
   window.__tnSeaGeo=seaGeo;
@@ -4787,7 +4830,7 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   var sparkGeo=new THREE.BufferGeometry();
   sparkGeo.setAttribute("position",new THREE.BufferAttribute(sparkPos,3));
   var sparkles=new THREE.Points(sparkGeo,new THREE.PointsMaterial({
-    color:0xd8f4ff,size:.17,transparent:true,opacity:.75,
+    color:0xd8f4ff,size:.12,transparent:true,opacity:.38,
     depthWrite:false,blending:THREE.AdditiveBlending}));
   scene.add(sparkles);
   window.__tnSparkles=sparkles;
@@ -4796,7 +4839,7 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   window.__tnRays=[];
   for(var ry=0;ry<3;ry++){
     var rayCone=new THREE.Mesh(new THREE.ConeGeometry(2.1+ry*.8,26,18,1,true),
-      new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.016,
+      new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.008,
         side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
     rayCone.position.set(-7+ry*7,12.5,-6+ry*2.5);
     rayCone.rotation.z=.32; rayCone.rotation.x=.1;
@@ -4826,7 +4869,7 @@ function tileTop(n){ var p=cellXY(n); return n>96 ? 1.7+(n-97)*.62 : TILE_H[p.ri
   sph(.52,0xffe9a8,0,6.9,0,lh);
   cone(1.25,1.15,0x12303f,0,8.05,0,lh);
   var beam=new THREE.Mesh(new THREE.ConeGeometry(3.4,17,18,1,true),
-    new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.16,
+    new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.08,
       side:THREE.DoubleSide,depthWrite:false}));
   beam.position.set(-8,6.9,0); beam.rotation.z=-Math.PI/2.15; lh.add(beam);
   window.__tnBeam=lh;
@@ -4879,17 +4922,17 @@ var bobbers=[];   /* buoys, tentacles, floaters: {g,phase,amp,rock} */
     else col=waterCols[p.ring][n%2];
     var tile;
     if(n>96){
-      tile=cyl(size/2,size/2+.22,top,mat(col,.45,{emissive:0x8a5a08,emissiveIntensity:.18}),
+      tile=cyl(size/2,size/2+.22,top,mat(col,.45,{emissive:0x8a5a08,emissiveIntensity:.1}),
         w.x,top/2,w.z,scene,26);
       var ring=new THREE.Mesh(new THREE.TorusGeometry(size/2+.1,.09,10,30),mat(0xb97e14,.4));
       ring.rotation.x=Math.PI/2; ring.position.set(w.x,top+.02,w.z); scene.add(ring);
     }else{
       var glowCol=(MINI[n]||TENTACLES[n]||LADDERS[n]||CHUTES[n])?col:null;
-      tile=box(size,top,size,mat(col,.42,glowCol?{emissive:glowCol,emissiveIntensity:.08}:null),
+      tile=box(size,top,size,mat(col,.42,glowCol?{emissive:glowCol,emissiveIntensity:.045}:null),
         w.x,top/2-.12,w.z); tile.castShadow=false;
       box(size*.92,.16,size*.92,
         mat(new THREE.Color(col).offsetHSL(0,.02,.1).getHex(),.3,
-          glowCol?{emissive:glowCol,emissiveIntensity:.11}:null),
+          glowCol?{emissive:glowCol,emissiveIntensity:.06}:null),
         w.x,top-.04,w.z);
     }
     /* number */
@@ -4957,7 +5000,7 @@ var bobbers=[];   /* buoys, tentacles, floaters: {g,phase,amp,rock} */
     var mid=a.clone().add(b).multiplyScalar(.5); mid.y=Math.max(a.y,b.y)+1.15;
     var curve=new THREE.QuadraticBezierCurve3(a,mid,b);
     var slide=new THREE.Mesh(new THREE.TubeGeometry(curve,26,.3,12),
-      mat(0x7fb8e8,.25,{transparent:true,opacity:.62,emissive:0x2a4a8a,emissiveIntensity:.35}));
+      mat(0x7fb8e8,.25,{transparent:true,opacity:.62,emissive:0x2a4a8a,emissiveIntensity:.18}));
     slide.castShadow=true; scene.add(slide);
     var zz=emojiSprite("💤",.95); zz.position.copy(a).y+=1.15; scene.add(zz);
     bobbers.push({g:zz,base:a.y+1.15,phase:+k*2,amp:.14,rock:.08,sprite:true});
@@ -5106,7 +5149,7 @@ function turkeyMount(){
 }
 var turkey=turkeyMount();
 var napBubble=new THREE.Mesh(new THREE.SphereGeometry(1.15,22,16),
-  mat(0xbfe9f5,.12,{transparent:true,opacity:.3,emissive:0x5b7fe8,emissiveIntensity:.25}));
+  mat(0xbfe9f5,.12,{transparent:true,opacity:.3,emissive:0x5b7fe8,emissiveIntensity:.14}));
 napBubble.visible=false; scene.add(napBubble);
 var napZs=[];
 for(var zi=0;zi<3;zi++){
@@ -5148,8 +5191,8 @@ var clawGripWorld=new THREE.Vector3(), crabGrabbing3D=false,
 
 function buildCrab3D(){
   var g=new THREE.Group();
-  var shell=mat(0x2273c4,.24,{emissive:0x0a2c5c,emissiveIntensity:.38});
-  var shellHi=mat(0x3d8fd1,.22,{emissive:0x144a8a,emissiveIntensity:.28});
+  var shell=mat(0x2273c4,.24,{emissive:0x0a2c5c,emissiveIntensity:.2});
+  var shellHi=mat(0x3d8fd1,.22,{emissive:0x144a8a,emissiveIntensity:.15});
   var deep=mat(0x144a8a,.4);
   var metal=mat(0x9db4c4,.22);
   /* shell: three tiles wide, glossy, sunset rim catching the top */
@@ -5215,7 +5258,7 @@ function buildCrab3D(){
   }
   var clawL=claw(-1), clawR=claw(1);
   /* the coin he keeps in his right claw */
-  var heldCoin=cyl(.44,.44,.1,mat(0xf2b33d,.25,{emissive:0x8a5a08,emissiveIntensity:.35}),
+  var heldCoin=cyl(.44,.44,.1,mat(0xf2b33d,.25,{emissive:0x8a5a08,emissiveIntensity:.18}),
     .18,.92,.62,clawR.hand,22);
   heldCoin.rotation.x=Math.PI/2.4;
   var heldStar=emojiPlane("⭐",.55);
@@ -5234,11 +5277,11 @@ function buildCrab3D(){
   var lens=sph(.24,lensMat,-.3,1.28,.58,cyb);
   sph(.08,mat(0xffd7d7,.2),-.38,1.4,.76,cyb);
   var cross=new THREE.Mesh(new THREE.TorusGeometry(.46,.035,8,30),
-    mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:1.2}));
+    mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:.85}));
   cross.position.set(-.3,1.28,.62); cyb.add(cross);
   [[0,.62],[0,-.62],[.62,0],[-.62,0]].forEach(function(tk){
     box(tk[0]? .3:.07,tk[1]? .3:.07,.07,
-      mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:1.2}),
+      mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:.85}),
       -.3+tk[0],1.28+tk[1],.62,cyb);
   });
   var antenna=cyl(.035,.035,1.15,metal,-.72,1.95,-.1,cyb,6);
@@ -5294,15 +5337,15 @@ lockRing2.rotation.x=Math.PI/2; scene.add(lockRing2); lockRing2.visible=false;
 /* the coin, flipping in true 3D over the board */
 function buildCoin3D(){
   var g=new THREE.Group();
-  var gold=mat(0xf2b33d,.22,{emissive:0x8a5a08,emissiveIntensity:.4});
+  var gold=mat(0xf2b33d,.22,{emissive:0x8a5a08,emissiveIntensity:.2});
   var disc=cyl(.88,.88,.17,gold,0,0,0,g,30); disc.rotation.x=Math.PI/2;
   var edge=new THREE.Mesh(new THREE.TorusGeometry(.88,.075,10,36),
-    mat(0xc97e1e,.3,{emissive:0x8a5a08,emissiveIntensity:.3}));
+    mat(0xc97e1e,.3,{emissive:0x8a5a08,emissiveIntensity:.16}));
   edge.castShadow=true; g.add(edge);
   var heads=emojiPlane("🦀",1.25); heads.position.z=.11; g.add(heads);
   var tails=emojiPlane("⚓",1.15); tails.position.z=-.11;
   tails.rotation.y=Math.PI; g.add(tails);
-  var glow=new THREE.PointLight(0xffd98a,1.15,11,1.8);
+  var glow=new THREE.PointLight(0xffd98a,.55,11,1.8);
   glow.position.z=1.2; g.add(glow);
   g.visible=false; scene.add(g);
   return g;
@@ -5313,7 +5356,7 @@ var coinSpinVel=0, coinTrailAt=0;
 /* ---------- the giant bologna squid dealer, in true 3D ---------- */
 function buildSquid3D(){
   var g=new THREE.Group();
-  var pink=mat(0xe97f97,.38,{emissive:0x7a1f2b,emissiveIntensity:.14});
+  var pink=mat(0xe97f97,.38,{emissive:0x7a1f2b,emissiveIntensity:.08});
   var pinkHi=mat(0xf8c3d0,.34);
   var deepP=mat(0xd65f7e,.42);
   /* mantle: a tall bologna dome */
@@ -5341,7 +5384,7 @@ function buildSquid3D(){
     0,2.32,1.3,g);
   visor.rotation.x=-.18;
   var visorGlow=box(2.15,.09,.05,
-    mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:1.1}),0,2.12,1.4,g);
+    mat(0x5ff2ff,.2,{emissive:0x5ff2ff,emissiveIntensity:.7}),0,2.12,1.4,g);
   visorGlow.rotation.x=-.18;
   var strap=new THREE.Mesh(new THREE.TorusGeometry(1.34,.09,10,36),
     mat(0x7a1f2b,.5));
@@ -5503,9 +5546,9 @@ function syncCrab(now,dt){
   /* eyes */
   u.cyb.rotation.y=Math.sin(ambientT/1300)*.22;
   u.eyeR.rotation.y=Math.sin(ambientT/1700+1)*.18;
-  u.lensMat.emissiveIntensity=scanning?2.6+Math.sin(ambientT/70)*1.1:1.1;
-  u.eyeLight.intensity=scanning?2.7+Math.sin(ambientT/70)*.9:0;
-  u.tipMat.emissiveIntensity=((ambientT%(scanning?300:1500))<(scanning?170:1050))?2.1:.25;
+  u.lensMat.emissiveIntensity=scanning?1.7+Math.sin(ambientT/70)*.6:1.1;
+  u.eyeLight.intensity=scanning?1.35+Math.sin(ambientT/70)*.45:0;
+  u.tipMat.emissiveIntensity=((ambientT%(scanning?300:1500))<(scanning?170:1050))?1.5:.25;
   var sighing=document.getElementById("sighPuff").classList.contains("show");
   u.sigh.visible=sighing;
   if(sighing){
@@ -5622,7 +5665,7 @@ var partGeos=[new THREE.BoxGeometry(.17,.05,.26),
 var partMats={};
 function partMat(color){
   if(!partMats[color])
-    partMats[color]=mat(color,.4,{emissive:color,emissiveIntensity:.22,
+    partMats[color]=mat(color,.4,{emissive:color,emissiveIntensity:.12,
       transparent:true});
   return partMats[color];
 }
@@ -5663,7 +5706,7 @@ var cam={az:.62,pol:.98,dist:27,tx:0,ty:1.2,tz:0,
 var stunt=null;                   /* {who,up,t0} during arcTo */
 function overviewDist(){
   var a=(stage.clientWidth||1)/Math.max(1,stage.clientHeight||1);
-  return a>=1.05?30.5:a>=.78?34.5:39.5;
+  return a>=1.05?Math.max(22,36/Math.pow(a,.95)):a>=.78?34.5:39.5;
 }
 cam.dDist=overviewDist(); cam.dist=cam.dDist+3.5;
 var userHoldUntil=0;
@@ -6109,7 +6152,7 @@ function frame(now){
     broccRingAt=now;
     splashRing(new THREE.Vector3((Math.random()-.5)*3,.62,1.6+Math.random()),0x7ee0c8);
   }
-  glowLight.intensity=.38+Math.sin(ambientT/900)*.09;
+  glowLight.intensity=.19+Math.sin(ambientT/900)*.045;
   flashLight.intensity*=Math.pow(.02,dt);   /* landing flash decays fast */
 
   bobbers.forEach(function(b){
@@ -6140,11 +6183,11 @@ function frame(now){
       if(sa[si]>3.6) sa[si]=-.2;
     }
     sp.needsUpdate=true;
-    __tnSparkles.material.opacity=.55+Math.sin(ambientT/700)*.25;
+    __tnSparkles.material.opacity=.3+Math.sin(ambientT/700)*.13;
   }
   if(window.__tnRays) __tnRays.forEach(function(r,i){
     r.rotation.z=.32+Math.sin(ambientT/4200+i*1.7)*.07;
-    r.material.opacity=.013+Math.sin(ambientT/2600+i*2.1)*.007;
+    r.material.opacity=.007+Math.sin(ambientT/2600+i*2.1)*.0035;
   });
   if(window.__tnBeam) __tnBeam.rotation.y=Math.sin(ambientT/3400)*.55;
   if(window.__tnClouds) __tnClouds.forEach(function(c,i){
