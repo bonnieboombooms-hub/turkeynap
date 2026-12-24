@@ -1794,11 +1794,30 @@ if("speechSynthesis" in window && window.speechSynthesis.addEventListener){
   });
 }
 var broccClipToken=0;
+/* Every velvet-merman line is a prerecorded clip, cached as its own
+   audio element and preloaded, so tapping Brocc plays HIS voice --
+   never a src-swap race on one shared element, and never the
+   generic device voice just because a clip was slow to start. */
+var BROCC_CLIP_AUDIO={};
+function broccClipAudio(src){
+  if(!BROCC_CLIP_AUDIO[src]){
+    var a=new Audio(src);
+    a.preload="auto";
+    BROCC_CLIP_AUDIO[src]=a;
+  }
+  return BROCC_CLIP_AUDIO[src];
+}
+Object.keys(BROCC_CLIPS).forEach(function(line){
+  try{ broccClipAudio(BROCC_CLIPS[line]).load(); }catch(e){}
+});
 function broccAudioEl(){ return document.getElementById("broccAudio"); }
 function stopBroccVoice(){
   broccClipToken++;
   var a=broccAudioEl();
   if(a){ try{ a.pause(); }catch(e){} }
+  Object.keys(BROCC_CLIP_AUDIO).forEach(function(src){
+    try{ BROCC_CLIP_AUDIO[src].pause(); }catch(e){}
+  });
   if("speechSynthesis" in window){
     try{ window.speechSynthesis.cancel(); }catch(e){}
   }
@@ -1839,30 +1858,24 @@ function speakBroccTTS(text, clipSrc){
   }
 }
 function playBroccClip(src, text, isFallback){
-  var a=broccAudioEl();
+  var a;
+  try{ a=broccClipAudio(src); }catch(e){ a=broccAudioEl(); }
   if(!a){ if(!isFallback) speakBroccTTS(text, null); return; }
-  var token=++broccClipToken;
-  try{
-    if(a.getAttribute("src")!==src) a.src=src;
-    else { try{ a.currentTime=0; }catch(e){} }
-    a.volume=1;
-    var p=a.play();
-    if(p && p.catch) p.catch(function(){
-      /* clip blocked or failed: device speech says the line */
-      if(token===broccClipToken && soundOn && !isFallback)
-        speakBroccTTS(text, null);
-    });
-    if(!isFallback) setTimeout(function(){
-      /* clip still has not started (slow/blocked): device speech */
-      if(token===broccClipToken && soundOn && !a.ended &&
-         (a.paused || a.currentTime===0)){
-        try{ a.pause(); }catch(e){}
-        speakBroccTTS(text, null);
-      }
-    },3000);
-  }catch(e){
-    if(!isFallback) speakBroccTTS(text, null);
+  var token=broccClipToken, fellBack=false;
+  function fallback(){
+    if(fellBack || isFallback) return;
+    fellBack=true;
+    if(token===broccClipToken && soundOn) speakBroccTTS(text, null);
   }
+  try{
+    try{ a.currentTime=0; }catch(e){}
+    a.volume=1;
+    a.onerror=fallback;
+    var p=a.play();
+    if(p && p.catch) p.catch(fallback);
+    /* No timed takeover: a slow-starting velvet clip still beats
+       the generic device voice. Only a real error falls back. */
+  }catch(e){ fallback(); }
 }
 function speakBrocc(text){
   if(!soundOn || !text) return;
@@ -1894,7 +1907,9 @@ function unlockBroccVoice(fromBroccTap){
   if(!soundOn && !fromBroccTap) return;  /* try again once unmuted */
   broccVoiceUnlocked=true;
   if(fromBroccTap) return;
-  var a=broccAudioEl();
+  var a=null;
+  try{ a=broccClipAudio(BROCC_CLIPS["You rang? Merman Brocc, at your service, sure, broc."]); }
+  catch(e){ a=broccAudioEl(); }
   if(a && a.paused){
     var token=broccClipToken;
     try{
@@ -1936,6 +1951,7 @@ function tapBrocc(){
   }
   var bubble=$("broccBubble");
   if(bubble) bubble.addEventListener("click",tapBrocc);
+  window.tapBrocc=tapBrocc;   /* the 3D Brocc tap calls this */
 })();
 /* landing on the golden pads in his hair: he says so, out loud,
    and the game pauses long enough to hear him */
@@ -5515,7 +5531,8 @@ var squidScale=0, squidWasUp=false, squidRingAt=0;
 
 /* ---------- crab / coin / squid sync, every frame ---------- */
 var crabWasPresent=false, crabStompAt=-9, crabRingAt=0,
-    crabChuckAt=-9, crabGrabAt=-9;
+    crabChuckAt=-9, crabGrabAt=-9, crabWasGrabbing=false,
+    crabWasChucking=false;
 function domXY(el){
   var cs=getComputedStyle(el);
   var bw=boardEl.clientWidth||1, bh=boardEl.clientHeight||1;
@@ -5528,7 +5545,8 @@ function syncCrab(now,dt){
   crab3D.visible=present;
   if(!present){ beamGroup.visible=false; lockRing.visible=false;
     lockRing2.visible=false; crabWasPresent=false;
-    crabGrabbing3D=false; crabHeldOnce=false; clawReach=0; return null; }
+    crabGrabbing3D=false; crabHeldOnce=false; clawReach=0;
+    crabWasGrabbing=false; crabWasChucking=false; return null; }
   var xy=domXY(crabDom), w=W(xy.x,xy.y);
   var shuffling=cls.indexOf("shuffling")>=0,
       scanning=cls.indexOf("scanning")>=0,
@@ -5544,8 +5562,12 @@ function syncCrab(now,dt){
     addShake(.3);
   }
   if(stomping&&now-crabStompAt>900){ crabStompAt=now; }
-  if(chucking&&now-crabChuckAt>1600){ crabChuckAt=now; }
-  if(grabbing&&now-crabGrabAt>1600){ crabGrabAt=now; }
+  /* Rising edge only: resetting these timers mid-grab used to
+     reopen the pincers every 1.6s while the victim dangled --
+     the claw looked like it let go during the whole coin call. */
+  if(chucking&&!crabWasChucking){ crabChuckAt=now; }
+  if(grabbing&&!crabWasGrabbing){ crabGrabAt=now; }
+  crabWasChucking=chucking; crabWasGrabbing=grabbing;
   var stompAge=(now-crabStompAt)/1000;
   if(stomping&&stompAge>.3&&stompAge<.42&&!syncCrab.stomped){
     syncCrab.stomped=true;
@@ -5606,12 +5628,19 @@ function syncCrab(now,dt){
     ?(chuckAge<1.05?-.75*chuckAge/1.05:-.75+1.5*Math.min(1,(chuckAge-1.05)/.4))
     :sulking?.5:-.14*clawReach+Math.sin(ambientT/880)*.1*(1-clawReach);
   u.clawL.pivot.rotation.x=sulking?.42:-.36*clawReach;
+  /* the grabbing hand lunges out front-left as he drags the victim
+     up into the pincers, and stays extended while it dangles */
+  u.clawL.hand.position.set(-1.14-.55*clawReach,.78+.42*clawReach,
+    .82+.5*clawReach);
+  u.clawL.hand.scale.setScalar(
+    1+(victimDangling?Math.sin(ambientT/290)*.045:0));
   /* pincers: wide open while the pawn travels in, then they CLOSE
      around it and keep squeezing in little pulses while it dangles;
      they snap open the moment he lets go or launches the chuck */
   var closeT=grabbing?clamp((grabAge-.42)/.58,0,1):0;
   closeT=closeT*closeT*(3-2*closeT);
   var openL=(victimLaunched||released)?.62
+    :victimDangling?Math.max(.015,.045+Math.sin(ambientT/290)*.02)
     :grabbing?Math.max(.02,.58-.55*closeT
         +(closeT>=1?Math.sin(ambientT/290)*.022:0))
     :sulking?.16:.46;
@@ -6162,7 +6191,7 @@ function syncPawn(el3d,domEl,who,atSquare,t,dt){
      so it launches/drops FROM the claw, never off his back. --- */
   var px=w.x, py=h, pz=w.z, heldNow=false;
   if(window.crabVictim===who&&crabVisible){
-    var hang=who==="brocc"?1.3:1.15;
+    var hang=who==="brocc"?1.02:.88;   /* body up inside the pincers */
     var swing=dangling?1:0;
     var gx=clawGripWorld.x+Math.sin(ambientT/310)*.16*swing;
     var gy=clawGripWorld.y-hang+Math.sin(ambientT/330)*.07*swing;
