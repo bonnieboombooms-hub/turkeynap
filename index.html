@@ -1371,7 +1371,7 @@
           <span class="broccFace broccArt" id="broccFace" aria-hidden="true"></span>
           <div><span class="who">Brocc · Aroostook's finest
             <span class="tapHint">🔊 tap him to hear him</span></span>
-          <span id="broccLine">Hope you brought a turkey, sure, broc.</span></div>
+          <span id="broccLine">Hope you brought a turkey.</span></div>
         </div>
         <audio id="broccAudio" src="assets/brocc-tap-1.mp3" preload="auto"></audio>
         <div id="msg" aria-live="polite">🍍 Your turn — roll!</div>
@@ -1672,66 +1672,66 @@ function setBroccMood(mood){
   g.classList.remove("wiggle"); void g.offsetWidth; g.classList.add("wiggle");
 }
 
-/* Brocc, smug as ever. Every line ends the same way. */
+/* Brocc, smug as ever. He never says the words that end his replies -- those are the player's to type to him. */
 var BROCC_LINES={
-  start:["Hope you brought a harvest ladder, sure, broc.",
-         "Aroostook's finest florets, at your service. First to 100 — it's in my hair, sure, broc."],
-  broccRoll:["Watch a professional roll, sure, broc.",
-             "My turn. Mind the deep water, sure, broc.",
-             "The dice respect the glasses, sure, broc."],
-  broccSix:["Six. Naturally, sure, broc.","Another roll for me. Generous dice, sure, broc."],
-  youSix:["Another roll? The dice feel sorry for you, sure, broc."],
-  youClimb:["That turkey has a union rep, sure, broc.",
-            "Enjoy the view over my florets. Briefly, sure, broc."],
-  youSlide:["Sleep tight. I'll keep the trophy warm, sure, broc.",
-            "Down you drift. I'll wave, sure, broc."],
-  broccClimb:["Turkey express, first class, sure, broc.",
-              "Turkeys love me. It's mutual, sure, broc."],
-  broccSlide:["I was just resting my glasses, sure, broc.",
-              "A power nap. Strategic, sure, broc."],
-  youMiniWin:["Okay, that was… fine, sure, broc.",
-              "Beginner's luck has a buoy now, sure, broc."],
-  youMiniLose:["The buoy has spoken, sure, broc.",
-               "So close. So stalk, sure, broc."],
-  broccMiniWin:["Mini-game? More like mini-formality, sure, broc.",
-                "Won it in the glasses. Obviously, sure, broc."],
-  broccMiniLose:["I let the buoy win. Charity, sure, broc.",
-                 "Sliding builds character. Mine's huge, sure, broc."],
-  broccAhead:["The whole board looks great from the middle, sure, broc.",
-              "No rush. I'll wait by the harvest crates, sure, broc."],
-  broccBehind:["I'm pacing myself. It's called drama, sure, broc.",
-               "Behind? I'm just rotating crops, sure, broc."],
-  tied:["Tied. Adorable. It won't last, sure, broc."],
-  youWin:["Rematch. Immediately, sure, broc.",
-          "Fine. The harbor and the harvest are yours. This once, sure, broc."],
-  crabYou:["Oh no. He saw that 1. He always sees the 1, sure, broc.",
-           "He's coming for you. Sideways. Fast, sure, broc."],
-  crabBrocc:["A 1? For me? In front of the crab, sure, broc.",
-             "He's coming for me. ME. The glasses, sure, broc."],
-  crabCallHeads:["Heads. Obviously heads. The glasses know, sure, broc."],
-  crabCallTails:["Tails. Anchor energy. Trust the stalk, sure, broc."],
-  crabLetGo:["He let you go? He NEVER lets anyone go, sure, broc."],
-  crabBroccFree:["Released. Obviously. He respects the glasses, sure, broc."],
-  crabChuckedYou:["CHUCKED! Across the whole board! I felt that, sure, broc.",
-                   "Airborne. Majestic. Wrong call though, sure, broc."],
-  crabChuckedBrocc:["He chucked me. ME. Across my own board, sure, broc.",
-                     "I can see my hair from up here, sure, broc."],
-  crabPsyop:["Chosen one? For the psy op? Sure, broc.",
-             "He says that to everyone. Probably. Sure, broc."],
-  squidYou:["You stepped on his tentacle. He deals now. Obviously, sure, broc.",
-            "The bologna squid has a visor and everything, sure, broc."],
-  squidBrocc:["I stepped on a tentacle. In my own harbor, sure, broc.",
-              "Twenty-one? Against eight arms? Fine, sure, broc."],
-  hairYou:["Careful. You are standing in my hair. The crown is close, sure, broc.",
-           "My hair. My harbor. Nearly at the trophy, sure, broc."],
-  hairBrocc:["The hair approves. The crown approach begins, sure, broc.",
-             "Into my own magnificent hair. Nearly home, sure, broc."],
-  broccWin:["Harbor's mine, harvest too. No hard feelings, sure, broc.",
-            "Told you. The glasses never miss, sure, broc."],
-  tap:["You rang? Merman Brocc, at your service, sure, broc.",
-       "Mind the hair. It is load-bearing, sure, broc.",
-       "Deep water, deep voice. Obviously, sure, broc.",
-       "The harbor listens when I speak, sure, broc."]
+  start:["Hope you brought a harvest ladder.",
+         "Aroostook's finest florets, at your service. First to 100 — it's in my hair."],
+  broccRoll:["Watch a professional roll.",
+             "My turn. Mind the deep water.",
+             "The dice respect the glasses."],
+  broccSix:["Six. Naturally.","Another roll for me. Generous dice."],
+  youSix:["Another roll? The dice feel sorry for you."],
+  youClimb:["That turkey has a union rep.",
+            "Enjoy the view over my florets. Briefly."],
+  youSlide:["Sleep tight. I'll keep the trophy warm.",
+            "Down you drift. I'll wave."],
+  broccClimb:["Turkey express, first class.",
+              "Turkeys love me. It's mutual."],
+  broccSlide:["I was just resting my glasses.",
+              "A power nap. Strategic."],
+  youMiniWin:["Okay, that was… fine.",
+              "Beginner's luck has a buoy now."],
+  youMiniLose:["The buoy has spoken.",
+               "So close. So stalk."],
+  broccMiniWin:["Mini-game? More like mini-formality.",
+                "Won it in the glasses. Obviously."],
+  broccMiniLose:["I let the buoy win. Charity.",
+                 "Sliding builds character. Mine's huge."],
+  broccAhead:["The whole board looks great from the middle.",
+              "No rush. I'll wait by the harvest crates."],
+  broccBehind:["I'm pacing myself. It's called drama.",
+               "Behind? I'm just rotating crops."],
+  tied:["Tied. Adorable. It won't last."],
+  youWin:["Rematch. Immediately.",
+          "Fine. The harbor and the harvest are yours. This once."],
+  crabYou:["Oh no. He saw that 1. He always sees the 1.",
+           "He's coming for you. Sideways. Fast."],
+  crabBrocc:["A 1? For me? In front of the crab.",
+             "He's coming for me. ME. The glasses."],
+  crabCallHeads:["Heads. Obviously heads. The glasses know."],
+  crabCallTails:["Tails. Anchor energy. Trust the stalk."],
+  crabLetGo:["He let you go? He NEVER lets anyone go."],
+  crabBroccFree:["Released. Obviously. He respects the glasses."],
+  crabChuckedYou:["CHUCKED! Across the whole board! I felt that.",
+                   "Airborne. Majestic. Wrong call though."],
+  crabChuckedBrocc:["He chucked me. ME. Across my own board.",
+                     "I can see my hair from up here."],
+  crabPsyop:["Chosen one? For the psy op?",
+             "He says that to everyone. Probably."],
+  squidYou:["You stepped on his tentacle. He deals now. Obviously.",
+            "The bologna squid has a visor and everything."],
+  squidBrocc:["I stepped on a tentacle. In my own harbor.",
+              "Twenty-one? Against eight arms? Fine."],
+  hairYou:["Careful. You are standing in my hair. The crown is close.",
+           "My hair. My harbor. Nearly at the trophy."],
+  hairBrocc:["The hair approves. The crown approach begins.",
+             "Into my own magnificent hair. Nearly home."],
+  broccWin:["Harbor's mine, harvest too. No hard feelings.",
+            "Told you. The glasses never miss."],
+  tap:["You rang? Merman Brocc, at your service.",
+       "Mind the hair. It is load-bearing.",
+       "Deep water, deep voice. Obviously.",
+       "The harbor listens when I speak."]
 };
 var lastBroccLine="";
 function broccSay(key){
@@ -1761,18 +1761,18 @@ function broccSay(key){
    why he was never heard. Device speech stays as the fallback if
    a clip cannot play, and the first tap anywhere unlocks both. */
 var BROCC_CLIPS={
-  "You rang? Merman Brocc, at your service, sure, broc.":"assets/brocc-tap-1.mp3",
-  "Mind the hair. It is load-bearing, sure, broc.":"assets/brocc-tap-2.mp3",
-  "Deep water, deep voice. Obviously, sure, broc.":"assets/brocc-tap-3.mp3",
-  "The harbor listens when I speak, sure, broc.":"assets/brocc-tap-4.mp3",
-  "Careful. You are standing in my hair. The crown is close, sure, broc.":"assets/brocc-hair-you-1.mp3",
-  "My hair. My harbor. Nearly at the trophy, sure, broc.":"assets/brocc-hair-you-2.mp3",
-  "The hair approves. The crown approach begins, sure, broc.":"assets/brocc-hair-brocc-1.mp3",
-  "Into my own magnificent hair. Nearly home, sure, broc.":"assets/brocc-hair-brocc-2.mp3",
-  "Harbor's mine, harvest too. No hard feelings, sure, broc.":"assets/brocc-win-brocc-1.mp3",
-  "Told you. The glasses never miss, sure, broc.":"assets/brocc-win-brocc-2.mp3",
-  "Rematch. Immediately, sure, broc.":"assets/brocc-win-you-1.mp3",
-  "Fine. The harbor and the harvest are yours. This once, sure, broc.":"assets/brocc-win-you-2.mp3"
+  "You rang? Merman Brocc, at your service.":"assets/brocc-tap-1.mp3",
+  "Mind the hair. It is load-bearing.":"assets/brocc-tap-2.mp3",
+  "Deep water, deep voice. Obviously.":"assets/brocc-tap-3.mp3",
+  "The harbor listens when I speak.":"assets/brocc-tap-4.mp3",
+  "Careful. You are standing in my hair. The crown is close.":"assets/brocc-hair-you-1.mp3",
+  "My hair. My harbor. Nearly at the trophy.":"assets/brocc-hair-you-2.mp3",
+  "The hair approves. The crown approach begins.":"assets/brocc-hair-brocc-1.mp3",
+  "Into my own magnificent hair. Nearly home.":"assets/brocc-hair-brocc-2.mp3",
+  "Harbor's mine, harvest too. No hard feelings.":"assets/brocc-win-brocc-1.mp3",
+  "Told you. The glasses never miss.":"assets/brocc-win-brocc-2.mp3",
+  "Rematch. Immediately.":"assets/brocc-win-you-1.mp3",
+  "Fine. The harbor and the harvest are yours. This once.":"assets/brocc-win-you-2.mp3"
 };
 var broccVoice=null;
 function pickBroccVoice(){
@@ -1908,7 +1908,7 @@ function unlockBroccVoice(fromBroccTap){
   broccVoiceUnlocked=true;
   if(fromBroccTap) return;
   var a=null;
-  try{ a=broccClipAudio(BROCC_CLIPS["You rang? Merman Brocc, at your service, sure, broc."]); }
+  try{ a=broccClipAudio(BROCC_CLIPS["You rang? Merman Brocc, at your service."]); }
   catch(e){ a=broccAudioEl(); }
   if(a && a.paused){
     var token=broccClipToken;

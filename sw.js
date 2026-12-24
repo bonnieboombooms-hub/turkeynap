@@ -1,7 +1,7 @@
 /* Turkey Nap service worker — installable + offline. Root scope.
    Relative paths throughout so the app installs from the canonical
    apex (turkeynap.com) and still works from any mirror. */
-var CACHE = "turkey-nap-v2-velvet-claw";
+var CACHE = "turkey-nap-v3-broc-offswitch";
 var CORE = [
   "./",
   "./index.html",
