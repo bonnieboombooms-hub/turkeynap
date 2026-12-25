@@ -1373,7 +1373,6 @@
             <span class="tapHint">🔊 tap him to hear him</span></span>
           <span id="broccLine">Hope you brought a turkey.</span></div>
         </div>
-        <audio id="broccAudio" src="assets/brocc-tap-1.mp3" preload="auto"></audio>
         <div id="msg" aria-live="polite">🍍 Your turn — roll!</div>
         <div class="rollRow">
           <div id="die" aria-hidden="true"></div>
@@ -1754,55 +1753,35 @@ function broccSay(key){
 
 /* Merman Brocc speaks — deep and regal — when you tap him, when
    someone lands in his hair (97-99), and when the game is won.
-   His spoken lines are prerecorded in his merman voice (deep,
-   regal, British) and play from the #broccAudio element, because
-   device speechSynthesis called later from game timers — not
-   straight from a tap — is silently blocked on phones, which is
-   why he was never heard. Device speech stays as the fallback if
-   a clip cannot play, and the first tap anywhere unlocks both. */
+   Every spoken line is a prerecorded clip in his merman voice.
+   There is NO device-voice fallback: if a clip cannot play it is
+   retried once, then skipped — he never suddenly sounds like the
+   phone. Clips carry -v3 filenames so no stale cache anywhere can
+   serve the old recordings under the new page. Lines queue up and
+   play one after another; a new line never cuts off the one
+   already speaking. */
 var BROCC_CLIPS={
-  "You rang? Merman Brocc, at your service.":"assets/brocc-tap-1.mp3",
-  "Mind the hair. It is load-bearing.":"assets/brocc-tap-2.mp3",
-  "Deep water, deep voice. Obviously.":"assets/brocc-tap-3.mp3",
-  "The harbor listens when I speak.":"assets/brocc-tap-4.mp3",
-  "Careful. You are standing in my hair. The crown is close.":"assets/brocc-hair-you-1.mp3",
-  "My hair. My harbor. Nearly at the trophy.":"assets/brocc-hair-you-2.mp3",
-  "The hair approves. The crown approach begins.":"assets/brocc-hair-brocc-1.mp3",
-  "Into my own magnificent hair. Nearly home.":"assets/brocc-hair-brocc-2.mp3",
-  "Harbor's mine, harvest too. No hard feelings.":"assets/brocc-win-brocc-1.mp3",
-  "Told you. The glasses never miss.":"assets/brocc-win-brocc-2.mp3",
-  "Rematch. Immediately.":"assets/brocc-win-you-1.mp3",
-  "Fine. The harbor and the harvest are yours. This once.":"assets/brocc-win-you-2.mp3"
+  "You rang? Merman Brocc, at your service.":"assets/brocc-tap-1-v3.mp3",
+  "Mind the hair. It is load-bearing.":"assets/brocc-tap-2-v3.mp3",
+  "Deep water, deep voice. Obviously.":"assets/brocc-tap-3-v3.mp3",
+  "The harbor listens when I speak.":"assets/brocc-tap-4-v3.mp3",
+  "Careful. You are standing in my hair. The crown is close.":"assets/brocc-hair-you-1-v3.mp3",
+  "My hair. My harbor. Nearly at the trophy.":"assets/brocc-hair-you-2-v3.mp3",
+  "The hair approves. The crown approach begins.":"assets/brocc-hair-brocc-1-v3.mp3",
+  "Into my own magnificent hair. Nearly home.":"assets/brocc-hair-brocc-2-v3.mp3",
+  "Harbor's mine, harvest too. No hard feelings.":"assets/brocc-win-brocc-1-v3.mp3",
+  "Told you. The glasses never miss.":"assets/brocc-win-brocc-2-v3.mp3",
+  "Rematch. Immediately.":"assets/brocc-win-you-1-v3.mp3",
+  "Fine. The harbor and the harvest are yours. This once.":"assets/brocc-win-you-2-v3.mp3"
 };
-var broccVoice=null;
-function pickBroccVoice(){
-  if(!("speechSynthesis" in window)) return null;
-  var vs=window.speechSynthesis.getVoices()||[];
-  if(!vs.length) return null;
-  var deep=/daniel|george|arthur|brian|ryan|christopher|eric|guy|david|james|thomas|oliver|fred|alex/i;
-  var gb=vs.filter(function(v){ return /^en[-_]GB/i.test(v.lang); });
-  var en=vs.filter(function(v){ return /^en/i.test(v.lang); });
-  function deepOne(list){
-    for(var i=0;i<list.length;i++) if(deep.test(list[i].name)) return list[i];
-    return null;
-  }
-  return deepOne(gb)||gb[0]||deepOne(en)||en[0]||vs[0];
-}
-if("speechSynthesis" in window && window.speechSynthesis.addEventListener){
-  window.speechSynthesis.addEventListener("voiceschanged",function(){
-    broccVoice=pickBroccVoice();
-  });
-}
-var broccClipToken=0;
-/* Every velvet-merman line is a prerecorded clip, cached as its own
-   audio element and preloaded, so tapping Brocc plays HIS voice --
-   never a src-swap race on one shared element, and never the
-   generic device voice just because a clip was slow to start. */
+/* All twelve clips are created and preloaded up front, each as its
+   own audio element, so every line is ready before it is needed. */
 var BROCC_CLIP_AUDIO={};
 function broccClipAudio(src){
   if(!BROCC_CLIP_AUDIO[src]){
     var a=new Audio(src);
     a.preload="auto";
+    a.volume=1;
     BROCC_CLIP_AUDIO[src]=a;
   }
   return BROCC_CLIP_AUDIO[src];
@@ -1810,119 +1789,106 @@ function broccClipAudio(src){
 Object.keys(BROCC_CLIPS).forEach(function(line){
   try{ broccClipAudio(BROCC_CLIPS[line]).load(); }catch(e){}
 });
-function broccAudioEl(){ return document.getElementById("broccAudio"); }
-function stopBroccVoice(){
-  broccClipToken++;
-  var a=broccAudioEl();
-  if(a){ try{ a.pause(); }catch(e){} }
-  Object.keys(BROCC_CLIP_AUDIO).forEach(function(src){
-    try{ BROCC_CLIP_AUDIO[src].pause(); }catch(e){}
-  });
-  if("speechSynthesis" in window){
-    try{ window.speechSynthesis.cancel(); }catch(e){}
-  }
+/* The queue: speakBrocc() lines up, pumpBroccQueue() plays them
+   strictly one at a time, in order, to the end of each clip. */
+var broccQueue=[], broccPlaying=false, broccCurrent=null,
+    broccGen=0, broccWatchdog=null;
+function broccClipDone(gen){
+  if(gen!==broccGen) return;          /* stopped or superseded */
+  clearTimeout(broccWatchdog); broccWatchdog=null;
+  broccPlaying=false; broccCurrent=null;
+  pumpBroccQueue();
 }
-/* fallback: device speech, deep and slow. If it never starts
-   (blocked) and a prerecorded clip exists for the line, the
-   clip plays instead. */
-function speakBroccTTS(text, clipSrc){
-  if(!("speechSynthesis" in window)){
-    if(clipSrc) playBroccClip(clipSrc, text, true);
-    return;
-  }
-  try{
-    var synth=window.speechSynthesis;
-    synth.cancel();
-    var u=new SpeechSynthesisUtterance(text);
-    if(!broccVoice) broccVoice=pickBroccVoice();
-    if(broccVoice){ u.voice=broccVoice; u.lang=broccVoice.lang; }
-    else u.lang="en-GB";
-    u.pitch=0.55;    /* deep */
-    u.rate=0.8;      /* slow and regal */
-    u.volume=1;
-    var started=false, fellBack=false, token=broccClipToken;
-    u.onstart=function(){ started=true; };
-    function fallback(){
-      if(started || fellBack || !clipSrc || !soundOn) return;
-      if(token!==broccClipToken) return;  /* superseded or muted */
-      fellBack=true;
-      try{ synth.cancel(); }catch(e){}
-      playBroccClip(clipSrc, text, true);
-    }
-    u.onerror=fallback;
-    synth.resume();
-    synth.speak(u);
-    if(clipSrc) setTimeout(fallback,1200);
-  }catch(e){
-    if(clipSrc) playBroccClip(clipSrc, text, true);
-  }
-}
-function playBroccClip(src, text, isFallback){
+function pumpBroccQueue(){
+  if(broccPlaying || !broccQueue.length) return;
+  if(!soundOn){ broccQueue.length=0; return; }
+  var src=broccQueue.shift(), gen=broccGen, attempts=0, failed=false;
+  broccPlaying=true;
   var a;
-  try{ a=broccClipAudio(src); }catch(e){ a=broccAudioEl(); }
-  if(!a){ if(!isFallback) speakBroccTTS(text, null); return; }
-  var token=broccClipToken, fellBack=false;
-  function fallback(){
-    if(fellBack || isFallback) return;
-    fellBack=true;
-    if(token===broccClipToken && soundOn) speakBroccTTS(text, null);
+  try{ a=broccClipAudio(src); }
+  catch(e){ broccPlaying=false; pumpBroccQueue(); return; }
+  broccCurrent=a;
+  function fail(){
+    if(gen!==broccGen || failed) return;
+    failed=true;
+    clearTimeout(broccWatchdog); broccWatchdog=null;
+    if(attempts<2 && soundOn){
+      /* one quiet retry after a reload, then move on so a single
+         bad clip can never stall the whole queue */
+      setTimeout(function(){ if(gen===broccGen) attempt(); },350);
+    }else broccClipDone(gen);
   }
-  try{
+  function attempt(){
+    if(gen!==broccGen) return;
+    attempts++; failed=false;
+    a._broccGen=(a._broccGen||0)+1;   /* cancel any muted priming */
+    a.muted=false; a.volume=1;
+    a.onended=function(){ broccClipDone(gen); };
+    a.onerror=fail;
+    try{ if(attempts>1) a.load(); }catch(e){}
     try{ a.currentTime=0; }catch(e){}
-    a.volume=1;
-    a.onerror=fallback;
-    var p=a.play();
-    if(p && p.catch) p.catch(fallback);
-    /* No timed takeover: a slow-starting velvet clip still beats
-       the generic device voice. Only a real error falls back. */
-  }catch(e){ fallback(); }
+    clearTimeout(broccWatchdog);
+    /* if a clip somehow never ends (stalled load), fail over to
+       the retry/skip path instead of silencing Brocc for good */
+    broccWatchdog=setTimeout(fail,12000);
+    try{
+      var p=a.play();
+      if(p && p.catch) p.catch(fail);
+    }catch(e){ fail(); }
+  }
+  attempt();
+}
+function stopBroccVoice(){
+  broccGen++;                          /* invalidate live callbacks */
+  broccQueue.length=0;
+  broccPlaying=false; broccCurrent=null;
+  clearTimeout(broccWatchdog); broccWatchdog=null;
+  Object.keys(BROCC_CLIP_AUDIO).forEach(function(src){
+    var a=BROCC_CLIP_AUDIO[src];
+    a.onended=null; a.onerror=null;
+    try{ a.pause(); }catch(e){}
+  });
 }
 function speakBrocc(text){
   if(!soundOn || !text) return;
+  var clip=BROCC_CLIPS[text];
+  if(!clip) return;                    /* clips only, never TTS */
   var g=$("broccGiant");
   if(g){ g.classList.remove("wiggle"); void g.offsetWidth; g.classList.add("wiggle"); }
-  stopBroccVoice();
-  var clip=BROCC_CLIPS[text];
-  if(clip) playBroccClip(clip, text, false);
-  else speakBroccTTS(text, null);
+  if(broccQueue.length>=8) broccQueue.shift();
+  broccQueue.push(clip);
+  pumpBroccQueue();
 }
-/* Phones only let speech/audio start from a tap. The first tap
-   anywhere unlocks speechSynthesis with a silent utterance,
-   resumes the sound effects, and primes Brocc's clip element
-   (muted play/pause) so his hair/win lines can play later from
-   game timers. Tapping Brocc himself plays a real line in the
-   tap, which unlocks everything on its own. */
+/* Phones only let audio start from a tap, and some only unlock the
+   exact element that played inside the tap. So the first tap
+   anywhere primes ALL twelve clip elements (muted play/pause),
+   which is what lets his hair/win lines — fired later from game
+   timers, not from a tap — actually be heard. */
 var broccVoiceUnlocked=false;
 function unlockBroccVoice(fromBroccTap){
   if(broccVoiceUnlocked) return;
   try{ audio(); }catch(e){}
-  try{
-    if("speechSynthesis" in window){
-      var u=new SpeechSynthesisUtterance(" ");
-      u.volume=0; u.rate=2;
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(u);
-    }
-  }catch(e){}
   if(!soundOn && !fromBroccTap) return;  /* try again once unmuted */
   broccVoiceUnlocked=true;
-  if(fromBroccTap) return;
-  var a=null;
-  try{ a=broccClipAudio(BROCC_CLIPS["You rang? Merman Brocc, at your service."]); }
-  catch(e){ a=broccAudioEl(); }
-  if(a && a.paused){
-    var token=broccClipToken;
+  Object.keys(BROCC_CLIPS).forEach(function(line){
+    var a;
+    try{ a=broccClipAudio(BROCC_CLIPS[line]); }catch(e){ return; }
+    if(!a.paused) return;
+    var gen=a._broccGen=(a._broccGen||0)+1;
     try{
       a.volume=0;
       var p=a.play();
-      if(p && p.then) p.then(function(){
-        if(token===broccClipToken && a.volume===0){
-          a.pause(); try{ a.currentTime=0; }catch(e){} a.volume=1;
-        }
-      }).catch(function(){ a.volume=1; });
-      else { a.pause(); a.volume=1; }
+      function settle(){
+        if(a._broccGen!==gen) return;  /* real line took this element */
+        try{ a.pause(); a.currentTime=0; }catch(e){}
+        a.volume=1;
+      }
+      if(p && p.then) p.then(settle).catch(function(){
+        if(a._broccGen===gen) a.volume=1;
+      });
+      else settle();
     }catch(e){ a.volume=1; }
-  }
+  });
 }
 document.addEventListener("pointerdown",function(e){
   var t=e.target;
@@ -6463,7 +6429,7 @@ if(!reduce3D){
   var copyright=document.getElementById("copyrightNotice");
   if(copyright) copyright.textContent="© "+new Date().getFullYear()+" Poppy Claws. All rights reserved.";
   if("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){ if(r) r.update(); }).catch(function(){});
   }
   var btn=document.getElementById("installBtn"),
       hint=document.getElementById("installHint");
